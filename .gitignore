@@ -1,0 +1,17 @@
+# .NET build and test output
+[Bb]in/
+[Oo]bj/
+TestResults/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Local editor and operating system files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+.DS_Store
+Thumbs.db
