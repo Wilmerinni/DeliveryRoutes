@@ -1,9 +1,25 @@
 using Backend;
 using Frontend;
 
-if (args.Length != 3 || args.Any(string.IsNullOrWhiteSpace))
+if (args.Length == 0)
+{
+    args =
+    [
+        ReadInput("Ruta del archivo de la ciudad:"),
+        ReadInput("Ruta del archivo de paquetes:"),
+        ReadInput("Posición inicial:"),
+    ];
+}
+
+if (args.Length != 3)
 {
     Console.Error.WriteLine("Uso: dotnet run --project Frontend.Console -- <mapa> <paquetes> <posición>");
+    return 2;
+}
+
+if (args.Any(string.IsNullOrWhiteSpace))
+{
+    Console.Error.WriteLine("Error: Se necesitan las rutas de ambos archivos y la posición inicial.");
     return 2;
 }
 
@@ -22,4 +38,10 @@ catch (Exception error) when (
 {
     Console.Error.WriteLine($"Error: {error.Message}");
     return 1;
+}
+
+static string ReadInput(string prompt)
+{
+    Console.WriteLine(prompt);
+    return Console.ReadLine()?.Trim() ?? string.Empty;
 }
