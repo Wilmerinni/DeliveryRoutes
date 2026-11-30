@@ -2,6 +2,7 @@ namespace Tests;
 
 internal static class TestData
 {
+    // Public members
     public static string PathFor(string name) => Path.Combine(AppContext.BaseDirectory, "Data", name);
 
     public static void WithFile(string content, Action<string> test)

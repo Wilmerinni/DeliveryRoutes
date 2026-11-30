@@ -2,6 +2,7 @@ namespace Backend;
 
 public sealed class RoutePlanner
 {
+    // Fields
     private const int RestartCount = 256;
 
     private readonly string start;
@@ -11,6 +12,7 @@ public sealed class RoutePlanner
     private readonly ILookup<string, Package> deliveriesByLocation;
     private readonly Dictionary<string, ShortestPaths<string>> paths = new(StringComparer.Ordinal);
 
+    // Public members
     public RoutePlanner(Graph<string> city, IReadOnlyList<Package> packages, string start)
     {
         if (!city.Contains(start))
@@ -78,6 +80,57 @@ public sealed class RoutePlanner
         return best;
     }
 
+    public bool IsValid(IReadOnlyList<Stop> route)
+    {
+        if (route.Count != packages.Length * 2)
+        {
+            return false;
+        }
+
+        var pickedUp = new HashSet<int>();
+        var delivered = new HashSet<int>();
+        foreach (var stop in route)
+        {
+            if (!packagesById.TryGetValue(stop.PackageId, out var package))
+            {
+                return false;
+            }
+
+            if (stop.Kind == StopKind.Pickup && stop.Location == package.Pickup && pickedUp.Add(stop.PackageId))
+            {
+                continue;
+            }
+
+            if (stop.Kind == StopKind.Delivery && stop.Location == package.Delivery
+                && pickedUp.Contains(stop.PackageId) && delivered.Add(stop.PackageId))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return delivered.Count == packages.Length;
+    }
+
+    public decimal TotalDistance(IReadOnlyList<Stop> route)
+    {
+        var meters = 0m;
+        var current = start;
+        foreach (var stop in route)
+        {
+            meters += DistanceBetween(current, stop.Location);
+            current = stop.Location;
+        }
+
+        return meters;
+    }
+
+    public decimal DistanceBetween(string from, string to) => paths[from].DistanceTo(to);
+
+    public IReadOnlyList<string> PathBetween(string from, string to) => paths[from].PathTo(to);
+
+    // Private members
     private List<Stop> CompleteTasksAtVisits(IReadOnlyList<Stop> route)
     {
         var completed = new List<Stop>(route.Count);
@@ -209,56 +262,6 @@ public sealed class RoutePlanner
 
         return added;
     }
-
-    public bool IsValid(IReadOnlyList<Stop> route)
-    {
-        if (route.Count != packages.Length * 2)
-        {
-            return false;
-        }
-
-        var pickedUp = new HashSet<int>();
-        var delivered = new HashSet<int>();
-        foreach (var stop in route)
-        {
-            if (!packagesById.TryGetValue(stop.PackageId, out var package))
-            {
-                return false;
-            }
-
-            if (stop.Kind == StopKind.Pickup && stop.Location == package.Pickup && pickedUp.Add(stop.PackageId))
-            {
-                continue;
-            }
-
-            if (stop.Kind == StopKind.Delivery && stop.Location == package.Delivery
-                && pickedUp.Contains(stop.PackageId) && delivered.Add(stop.PackageId))
-            {
-                continue;
-            }
-
-            return false;
-        }
-
-        return delivered.Count == packages.Length;
-    }
-
-    public decimal TotalDistance(IReadOnlyList<Stop> route)
-    {
-        var meters = 0m;
-        var current = start;
-        foreach (var stop in route)
-        {
-            meters += DistanceBetween(current, stop.Location);
-            current = stop.Location;
-        }
-
-        return meters;
-    }
-
-    public decimal DistanceBetween(string from, string to) => paths[from].DistanceTo(to);
-
-    public IReadOnlyList<string> PathBetween(string from, string to) => paths[from].PathTo(to);
 
     private List<Stop> NearestNeighbor()
     {

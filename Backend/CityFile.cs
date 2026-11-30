@@ -4,6 +4,7 @@ namespace Backend;
 
 public static class CityFile
 {
+    // Public members
     public static CityMap Load(string path)
     {
         var graph = new Graph<string>();

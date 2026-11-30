@@ -4,6 +4,7 @@ namespace Tests;
 
 internal static class RoutePlannerTests
 {
+    // Public members
     public static void MiniRoute()
     {
         var meters = VerifyRoute("city_mini.txt", "packages_mini.txt", "A");
@@ -116,6 +117,7 @@ internal static class RoutePlannerTests
         TestAssert.Equal(30m, planner.TotalDistance(route));
     }
 
+    // Private members
     private static decimal VerifyRoute(string cityFile, string packageFile, string start)
     {
         var graph = CityFile.Load(TestData.PathFor(cityFile)).Graph;

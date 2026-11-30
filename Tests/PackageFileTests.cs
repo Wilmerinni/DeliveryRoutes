@@ -4,6 +4,7 @@ namespace Tests;
 
 internal static class PackageFileTests
 {
+    // Public members
     public static void WorkshopPackages()
     {
         var city = CityFile.Load(TestData.PathFor("city.txt")).Graph;
@@ -73,5 +74,6 @@ internal static class PackageFileTests
         }
     }
 
+    // Private members
     private static Graph<string> LoadMiniCity() => CityFile.Load(TestData.PathFor("city_mini.txt")).Graph;
 }

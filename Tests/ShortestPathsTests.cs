@@ -4,6 +4,7 @@ namespace Tests;
 
 internal static class ShortestPathsTests
 {
+    // Public members
     public static void WeightedDetour()
     {
         var graph = new Graph<string>();
