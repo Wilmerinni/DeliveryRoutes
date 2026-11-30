@@ -7,6 +7,10 @@ var tests = new (string Name, Action Run)[]
     ("City comments, spacing and decimal distances", CityFileTests.AcceptedFields),
     ("Invalid city rows and line numbers", CityFileTests.InvalidRows),
     ("Empty city file", CityFileTests.EmptyCity),
+    ("Workshop and mini package pairs", PackageFileTests.WorkshopPackages),
+    ("Unordered tasks, spaces and case-insensitive actions", PackageFileTests.UnorderedTasks),
+    ("Invalid package rows and line numbers", PackageFileTests.InvalidRows),
+    ("Repeated or missing pickup and delivery", PackageFileTests.InvalidPairs),
 };
 
 var failures = 0;
