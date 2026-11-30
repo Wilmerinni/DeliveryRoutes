@@ -2,7 +2,7 @@ namespace Backend;
 
 public sealed class RoutePlanner
 {
-    private const int RestartCount = 64;
+    private const int RestartCount = 256;
 
     private readonly string start;
     private readonly Package[] packages;

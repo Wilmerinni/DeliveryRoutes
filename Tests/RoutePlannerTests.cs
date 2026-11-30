@@ -14,7 +14,7 @@ internal static class RoutePlannerTests
     public static void WorkshopRoute()
     {
         var meters = VerifyRoute("city.txt", "packages.txt", "D");
-        TestAssert.True(meters <= 32000m, "The route must meet the workshop's top distance tier.");
+        TestAssert.True(meters <= 30380m, "The route must match or beat the workshop reference.");
         Console.WriteLine($"     Workshop distance {meters} m.");
     }
 
