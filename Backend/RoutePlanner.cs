@@ -12,7 +12,7 @@ public sealed class RoutePlanner
     private readonly ILookup<string, Package> deliveriesByLocation;
     private readonly Dictionary<string, ShortestPaths<string>> paths = new(StringComparer.Ordinal);
 
-    // Public members
+    // Public
     public RoutePlanner(Graph<string> city, IReadOnlyList<Package> packages, string start)
     {
         if (!city.Contains(start))

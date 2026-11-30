@@ -6,7 +6,7 @@ public sealed class ShortestPaths<T> where T : notnull
     private readonly Dictionary<T, decimal> distances;
     private readonly Dictionary<T, T> previous;
 
-    // Public members
+    // Public
     public static ShortestPaths<T> From(Graph<T> graph, T source)
     {
         if (!graph.Contains(source))

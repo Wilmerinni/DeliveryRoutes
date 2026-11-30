@@ -5,7 +5,7 @@ public sealed class Graph<T> where T : notnull
     // Fields
     private readonly Dictionary<T, List<Edge<T>>> adjacency = new();
 
-    // Public members
+    // Public
     public IReadOnlyCollection<T> Locations => adjacency.Keys;
 
     public bool Contains(T location) => adjacency.ContainsKey(location);

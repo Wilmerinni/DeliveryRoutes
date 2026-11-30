@@ -4,7 +4,7 @@ namespace Tests;
 
 internal static class RoutePlannerTests
 {
-    // Public members
+    // Public
     public static void MiniRoute()
     {
         var meters = VerifyRoute("city_mini.txt", "packages_mini.txt", "A");

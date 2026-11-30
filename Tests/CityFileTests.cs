@@ -4,7 +4,7 @@ namespace Tests;
 
 internal static class CityFileTests
 {
-    // Public members
+    // Public
     public static void WorkshopCity()
     {
         var city = CityFile.Load(TestData.PathFor("city.txt"));

@@ -4,7 +4,7 @@ namespace Frontend;
 
 internal static class RoutePrinter
 {
-    // Public members
+    // Public
     public static void Print(
         TextWriter output, CityMap city, int packageCount, string start,
         RoutePlanner planner, IReadOnlyList<Stop> route)

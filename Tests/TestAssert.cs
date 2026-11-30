@@ -2,7 +2,7 @@ namespace Tests;
 
 internal static class TestAssert
 {
-    // Public members
+    // Public
     public static void Equal<T>(T expected, T actual)
     {
         if (!EqualityComparer<T>.Default.Equals(expected, actual))

@@ -5,7 +5,7 @@ namespace Tests;
 
 internal static class ConsoleTests
 {
-    // Public members
+    // Public
     public static void MiniArguments()
     {
         var lines = SuccessfulOutput(Run(null, MiniCity(), MiniPackages(), "A"));
