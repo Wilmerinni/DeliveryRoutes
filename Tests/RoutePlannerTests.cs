@@ -14,7 +14,7 @@ internal static class RoutePlannerTests
     public static void WorkshopRoute()
     {
         var meters = VerifyRoute("city.txt", "packages.txt", "D");
-        TestAssert.True(meters < 40520m, "Insertion must improve the measured nearest-neighbor route.");
+        TestAssert.True(meters < 36070m, "Relocation must improve the measured insertion route.");
         Console.WriteLine($"     Workshop distance {meters} m.");
     }
 

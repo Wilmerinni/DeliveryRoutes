@@ -46,17 +46,45 @@ public sealed class RoutePlanner
 
     public IReadOnlyList<Stop> Plan()
     {
-        var route = NearestNeighbor();
-        var inserted = BuildByInsertion(packages);
-        if (TotalDistance(inserted) < TotalDistance(route))
-        {
-            route = inserted;
-        }
+        var nearest = ImproveByRelocation(NearestNeighbor(), packages);
+        var inserted = ImproveByRelocation(BuildByInsertion(packages), packages);
+        var best = TotalDistance(inserted) < TotalDistance(nearest) ? inserted : nearest;
+        EnsureValid(best);
+        return best;
+    }
 
+    private void EnsureValid(IReadOnlyList<Stop> route)
+    {
         if (!IsValid(route))
         {
             throw new InvalidOperationException("La ruta calculada tiene tareas incorrectas o fuera de orden.");
         }
+    }
+
+    private List<Stop> ImproveByRelocation(List<Stop> route, IReadOnlyList<Package> order)
+    {
+        var routeMeters = TotalDistance(route);
+        decimal passStartMeters;
+        do
+        {
+            passStartMeters = routeMeters;
+            foreach (var package in order)
+            {
+                var candidate = new List<Stop>(route);
+                candidate.RemoveAll(stop => stop.PackageId == package.Id);
+                InsertPackage(candidate, package);
+                var candidateMeters = TotalDistance(candidate);
+                if (candidateMeters >= routeMeters)
+                {
+                    continue;
+                }
+
+                EnsureValid(candidate);
+                route = candidate;
+                routeMeters = candidateMeters;
+            }
+        }
+        while (routeMeters < passStartMeters);
 
         return route;
     }
