@@ -7,6 +7,8 @@ public sealed class RoutePlanner
     private readonly string start;
     private readonly Package[] packages;
     private readonly Dictionary<int, Package> packagesById;
+    private readonly ILookup<string, Package> pickupsByLocation;
+    private readonly ILookup<string, Package> deliveriesByLocation;
     private readonly Dictionary<string, ShortestPaths<string>> paths = new(StringComparer.Ordinal);
 
     public RoutePlanner(Graph<string> city, IReadOnlyList<Package> packages, string start)
@@ -19,6 +21,8 @@ public sealed class RoutePlanner
         this.start = start;
         this.packages = packages.OrderBy(package => package.Id).ToArray();
         packagesById = this.packages.ToDictionary(package => package.Id);
+        pickupsByLocation = this.packages.ToLookup(package => package.Pickup, StringComparer.Ordinal);
+        deliveriesByLocation = this.packages.ToLookup(package => package.Delivery, StringComparer.Ordinal);
 
         var taskLocations = this.packages
             .SelectMany(package => new[] { package.Pickup, package.Delivery })
@@ -48,7 +52,7 @@ public sealed class RoutePlanner
 
     public IReadOnlyList<Stop> Plan(int seed = 42)
     {
-        var best = ImproveByRelocation(NearestNeighbor(), packages);
+        var best = CompleteTasksAtVisits(ImproveByRelocation(NearestNeighbor(), packages));
         var bestMeters = TotalDistance(best);
         var order = (Package[])packages.Clone();
         var random = new Random(seed);
@@ -60,7 +64,8 @@ public sealed class RoutePlanner
                 random.Shuffle(order);
             }
 
-            var candidate = ImproveByRelocation(BuildByInsertion(order), order);
+            var relocated = ImproveByRelocation(BuildByInsertion(order), order);
+            var candidate = CompleteTasksAtVisits(relocated);
             var meters = TotalDistance(candidate);
             if (meters < bestMeters)
             {
@@ -71,6 +76,47 @@ public sealed class RoutePlanner
 
         EnsureValid(best);
         return best;
+    }
+
+    private List<Stop> CompleteTasksAtVisits(IReadOnlyList<Stop> route)
+    {
+        var completed = new List<Stop>(route.Count);
+        var pickedUp = new HashSet<int>();
+        var delivered = new HashSet<int>();
+        string? previous = null;
+
+        foreach (var location in route.Select(stop => stop.Location).Prepend(start))
+        {
+            if (location == previous)
+            {
+                continue;
+            }
+
+            // Serving available tasks earlier can remove later visits to the same location.
+            DeliverAt(location);
+            foreach (var package in pickupsByLocation[location])
+            {
+                if (pickedUp.Add(package.Id))
+                {
+                    completed.Add(new Stop(location, StopKind.Pickup, package.Id));
+                }
+            }
+            DeliverAt(location); // A package can have both tasks at this location.
+            previous = location;
+        }
+
+        return completed;
+
+        void DeliverAt(string location)
+        {
+            foreach (var package in deliveriesByLocation[location])
+            {
+                if (pickedUp.Contains(package.Id) && delivered.Add(package.Id))
+                {
+                    completed.Add(new Stop(location, StopKind.Delivery, package.Id));
+                }
+            }
+        }
     }
 
     private void EnsureValid(IReadOnlyList<Stop> route)

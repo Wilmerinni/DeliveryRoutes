@@ -20,6 +20,8 @@ var tests = new (string Name, Action Run)[]
     ("Route checks reject missing, repeated and out-of-order tasks", RoutePlannerTests.InvalidStops),
     ("Unknown start and unreachable tasks are rejected", RoutePlannerTests.UnreachableTasks),
     ("An empty workload has zero distance", RoutePlannerTests.EmptyWorkload),
+    ("Tasks at a shared location are served in one visit", RoutePlannerTests.SharedLocation),
+    ("An open route need not return to the start", RoutePlannerTests.OneWayStart),
 };
 
 var failures = 0;

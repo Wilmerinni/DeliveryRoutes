@@ -73,6 +73,49 @@ internal static class RoutePlannerTests
         });
     }
 
+    public static void SharedLocation()
+    {
+        var graph = new Graph<string>();
+        graph.AddEdge("A", "B", 10);
+        graph.AddEdge("B", "A", 10);
+        graph.AddEdge("B", "C", 10);
+        graph.AddEdge("C", "B", 10);
+
+        var packages = new[]
+        {
+            new Package(1, "A", "B"),
+            new Package(2, "B", "B"),
+            new Package(3, "B", "C"),
+            new Package(4, "A", "C"),
+        };
+        var planner = new RoutePlanner(graph, packages, "A");
+        var route = planner.Plan();
+        var expected = new[]
+        {
+            new Stop("A", StopKind.Pickup, 1),
+            new Stop("A", StopKind.Pickup, 4),
+            new Stop("B", StopKind.Delivery, 1),
+            new Stop("B", StopKind.Pickup, 2),
+            new Stop("B", StopKind.Pickup, 3),
+            new Stop("B", StopKind.Delivery, 2),
+            new Stop("C", StopKind.Delivery, 3),
+            new Stop("C", StopKind.Delivery, 4),
+        };
+
+        TestAssert.SequenceEqual(expected, route);
+        TestAssert.Equal(20m, planner.TotalDistance(route));
+    }
+
+    public static void OneWayStart()
+    {
+        var graph = new Graph<string>();
+        graph.AddEdge("A", "B", 30);
+        var planner = new RoutePlanner(graph, new[] { new Package(1, "B", "B") }, "A");
+        var route = planner.Plan();
+        TestAssert.Equal("B", route[^1].Location);
+        TestAssert.Equal(30m, planner.TotalDistance(route));
+    }
+
     private static decimal VerifyRoute(string cityFile, string packageFile, string start)
     {
         var graph = CityFile.Load(TestData.PathFor(cityFile)).Graph;
