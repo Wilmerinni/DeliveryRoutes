@@ -4,7 +4,7 @@ namespace Frontend;
 
 internal static class RoutePrinter
 {
-    // Public
+    // Public Methods
     public static void Print(
         TextWriter output, CityMap city, int packageCount, string start,
         RoutePlanner planner, IReadOnlyList<Stop> route)
@@ -49,7 +49,7 @@ internal static class RoutePrinter
         output.WriteLine(FormattableString.Invariant($"Recorrido total: {kilometers:F2} km"));
     }
 
-    // Private members
+    // Private Methods
     private static string DescribeTasks(IReadOnlyList<Stop> route, int first, int end)
     {
         var descriptions = new List<string>();

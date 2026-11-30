@@ -3,26 +3,40 @@ namespace Backend;
 public sealed class Graph<T> where T : notnull
 {
     // Fields
-    private readonly Dictionary<T, List<Edge<T>>> adjacency = new();
+    private Dictionary<T, List<Edge<T>>> _adjacency = null!;
 
-    // Public
-    public IReadOnlyCollection<T> Locations => adjacency.Keys;
+    // Constructors
+    public Graph()
+    {
+        Adjacency = new Dictionary<T, List<Edge<T>>>();
+    }
 
-    public bool Contains(T location) => adjacency.ContainsKey(location);
+    // Properties
+    public Dictionary<T, List<Edge<T>>> Adjacency
+    {
+        // Return a snapshot of the vertices and their outgoing edges.
+        get => _adjacency.ToDictionary(pair => pair.Key, pair => pair.Value.ToList(), _adjacency.Comparer);
+        private set => _adjacency = value;
+    }
 
-    public IReadOnlyList<Edge<T>> EdgesFrom(T location) => adjacency[location];
+    public IReadOnlyCollection<T> Locations => _adjacency.Keys;
+
+    // Public Methods
+    public bool Contains(T location) => _adjacency.ContainsKey(location);
+
+    public IReadOnlyList<Edge<T>> EdgesFrom(T location) => _adjacency[location];
 
     public void AddEdge(T from, T to, decimal meters)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(meters);
 
-        if (!adjacency.TryGetValue(from, out var outgoing))
+        if (!_adjacency.TryGetValue(from, out var outgoing))
         {
             outgoing = new List<Edge<T>>();
-            adjacency.Add(from, outgoing);
+            _adjacency.Add(from, outgoing);
         }
 
-        adjacency.TryAdd(to, new List<Edge<T>>());
+        _adjacency.TryAdd(to, new List<Edge<T>>());
         outgoing.Add(new Edge<T>(to, meters));
     }
 }

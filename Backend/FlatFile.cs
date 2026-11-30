@@ -2,7 +2,7 @@ namespace Backend;
 
 internal static class FlatFile
 {
-    // Public
+    // Public Methods
     public static IEnumerable<(int Line, string[] Fields)> ReadRows(string path, int fieldCount)
     {
         var lineNumber = 0;

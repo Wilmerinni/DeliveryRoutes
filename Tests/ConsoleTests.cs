@@ -5,7 +5,7 @@ namespace Tests;
 
 internal static class ConsoleTests
 {
-    // Public
+    // Public Methods
     public static void MiniArguments()
     {
         var lines = SuccessfulOutput(Run(null, MiniCity(), MiniPackages(), "A"));
@@ -76,7 +76,7 @@ internal static class ConsoleTests
             }));
     }
 
-    // Private members
+    // Private Methods
     private static string MiniCity() => TestData.PathFor("city_mini.txt");
 
     private static string MiniPackages() => TestData.PathFor("packages_mini.txt");

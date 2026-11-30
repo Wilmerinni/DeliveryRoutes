@@ -1,12 +1,34 @@
+using System.Collections.ObjectModel;
+
 namespace Backend;
 
 public sealed class ShortestPaths<T> where T : notnull
 {
     // Fields
-    private readonly Dictionary<T, decimal> distances;
-    private readonly Dictionary<T, T> previous;
+    private IReadOnlyDictionary<T, decimal> _distances = null!;
+    private IReadOnlyDictionary<T, T> _previous = null!;
 
-    // Public
+    // Constructors
+    private ShortestPaths(Dictionary<T, decimal> distances, Dictionary<T, T> previous)
+    {
+        Distances = new ReadOnlyDictionary<T, decimal>(distances);
+        Previous = new ReadOnlyDictionary<T, T>(previous);
+    }
+
+    // Properties
+    public IReadOnlyDictionary<T, decimal> Distances
+    {
+        get => _distances;
+        private set => _distances = value;
+    }
+
+    public IReadOnlyDictionary<T, T> Previous
+    {
+        get => _previous;
+        private set => _previous = value;
+    }
+
+    // Public Methods
     public static ShortestPaths<T> From(Graph<T> graph, T source)
     {
         if (!graph.Contains(source))
@@ -45,20 +67,20 @@ public sealed class ShortestPaths<T> where T : notnull
         return new ShortestPaths<T>(distances, previous);
     }
 
-    public bool TryGetDistance(T destination, out decimal meters) => distances.TryGetValue(destination, out meters);
+    public bool TryGetDistance(T destination, out decimal meters) => Distances.TryGetValue(destination, out meters);
 
-    public decimal DistanceTo(T destination) => distances[destination];
+    public decimal DistanceTo(T destination) => Distances[destination];
 
     public IReadOnlyList<T> PathTo(T destination)
     {
-        if (!distances.ContainsKey(destination))
+        if (!Distances.ContainsKey(destination))
         {
             return Array.Empty<T>();
         }
 
         var path = new List<T> { destination };
         var current = destination;
-        while (previous.TryGetValue(current, out var predecessor))
+        while (Previous.TryGetValue(current, out var predecessor))
         {
             path.Add(predecessor);
             current = predecessor;
@@ -66,12 +88,5 @@ public sealed class ShortestPaths<T> where T : notnull
 
         path.Reverse();
         return path;
-    }
-
-    // Private members
-    private ShortestPaths(Dictionary<T, decimal> distances, Dictionary<T, T> previous)
-    {
-        this.distances = distances;
-        this.previous = previous;
     }
 }

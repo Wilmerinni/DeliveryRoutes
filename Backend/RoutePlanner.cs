@@ -1,18 +1,19 @@
+using System.Collections.ObjectModel;
+
 namespace Backend;
 
 public sealed class RoutePlanner
 {
     // Fields
-    private const int RestartCount = 256;
+    private int _restartCount;
+    private string _start = string.Empty;
+    private IReadOnlyList<Package> _packages = null!;
+    private IReadOnlyDictionary<int, Package> _packagesById = null!;
+    private ILookup<string, Package> _pickupsByLocation = null!;
+    private ILookup<string, Package> _deliveriesByLocation = null!;
+    private IReadOnlyDictionary<string, ShortestPaths<string>> _paths = null!;
 
-    private readonly string start;
-    private readonly Package[] packages;
-    private readonly Dictionary<int, Package> packagesById;
-    private readonly ILookup<string, Package> pickupsByLocation;
-    private readonly ILookup<string, Package> deliveriesByLocation;
-    private readonly Dictionary<string, ShortestPaths<string>> paths = new(StringComparer.Ordinal);
-
-    // Public
+    // Constructors
     public RoutePlanner(Graph<string> city, IReadOnlyList<Package> packages, string start)
     {
         if (!city.Contains(start))
@@ -20,13 +21,14 @@ public sealed class RoutePlanner
             throw new FormatException($"La posición inicial «{start}» no existe en el mapa.");
         }
 
-        this.start = start;
-        this.packages = packages.OrderBy(package => package.Id).ToArray();
-        packagesById = this.packages.ToDictionary(package => package.Id);
-        pickupsByLocation = this.packages.ToLookup(package => package.Pickup, StringComparer.Ordinal);
-        deliveriesByLocation = this.packages.ToLookup(package => package.Delivery, StringComparer.Ordinal);
+        RestartCount = 256;
+        Start = start;
+        Packages = Array.AsReadOnly(packages.OrderBy(package => package.Id).ToArray());
+        PackagesById = new ReadOnlyDictionary<int, Package>(Packages.ToDictionary(package => package.Id));
+        PickupsByLocation = Packages.ToLookup(package => package.Pickup, StringComparer.Ordinal);
+        DeliveriesByLocation = Packages.ToLookup(package => package.Delivery, StringComparer.Ordinal);
 
-        var taskLocations = this.packages
+        var taskLocations = Packages
             .SelectMany(package => new[] { package.Pickup, package.Delivery })
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -38,7 +40,8 @@ public sealed class RoutePlanner
             }
         }
 
-        foreach (var source in taskLocations.Prepend(start).Distinct(StringComparer.Ordinal))
+        var paths = new Dictionary<string, ShortestPaths<string>>(StringComparer.Ordinal);
+        foreach (var source in taskLocations.Prepend(Start).Distinct(StringComparer.Ordinal))
         {
             var from = ShortestPaths<string>.From(city, source);
             foreach (var destination in taskLocations)
@@ -50,15 +53,60 @@ public sealed class RoutePlanner
             }
             paths.Add(source, from);
         }
+        Paths = new ReadOnlyDictionary<string, ShortestPaths<string>>(paths);
     }
 
+    // Properties
+    public int RestartCount
+    {
+        get => _restartCount;
+        private set => _restartCount = value;
+    }
+
+    public string Start
+    {
+        get => _start;
+        private set => _start = value;
+    }
+
+    public IReadOnlyList<Package> Packages
+    {
+        get => _packages;
+        private set => _packages = value;
+    }
+
+    public IReadOnlyDictionary<int, Package> PackagesById
+    {
+        get => _packagesById;
+        private set => _packagesById = value;
+    }
+
+    public ILookup<string, Package> PickupsByLocation
+    {
+        get => _pickupsByLocation;
+        private set => _pickupsByLocation = value;
+    }
+
+    public ILookup<string, Package> DeliveriesByLocation
+    {
+        get => _deliveriesByLocation;
+        private set => _deliveriesByLocation = value;
+    }
+
+    public IReadOnlyDictionary<string, ShortestPaths<string>> Paths
+    {
+        get => _paths;
+        private set => _paths = value;
+    }
+
+    // Public Methods
     public IReadOnlyList<Stop> Plan(int seed = 42)
     {
-        var best = CompleteTasksAtVisits(ImproveByRelocation(NearestNeighbor(), packages));
+        var best = CompleteTasksAtVisits(ImproveByRelocation(NearestNeighbor(), Packages));
         var bestMeters = TotalDistance(best);
-        var order = (Package[])packages.Clone();
+        var order = Packages.ToArray();
         var random = new Random(seed);
-        var restarts = packages.Length < 2 ? 0 : RestartCount;
+        var restarts = Packages.Count < 2 ? 0 : RestartCount;
         for (var attempt = 0; attempt <= restarts; attempt++)
         {
             if (attempt > 0)
@@ -82,7 +130,7 @@ public sealed class RoutePlanner
 
     public bool IsValid(IReadOnlyList<Stop> route)
     {
-        if (route.Count != packages.Length * 2)
+        if (route.Count != Packages.Count * 2)
         {
             return false;
         }
@@ -91,7 +139,7 @@ public sealed class RoutePlanner
         var delivered = new HashSet<int>();
         foreach (var stop in route)
         {
-            if (!packagesById.TryGetValue(stop.PackageId, out var package))
+            if (!PackagesById.TryGetValue(stop.PackageId, out var package))
             {
                 return false;
             }
@@ -110,13 +158,13 @@ public sealed class RoutePlanner
             return false;
         }
 
-        return delivered.Count == packages.Length;
+        return delivered.Count == Packages.Count;
     }
 
     public decimal TotalDistance(IReadOnlyList<Stop> route)
     {
         var meters = 0m;
-        var current = start;
+        var current = Start;
         foreach (var stop in route)
         {
             meters += DistanceBetween(current, stop.Location);
@@ -126,11 +174,11 @@ public sealed class RoutePlanner
         return meters;
     }
 
-    public decimal DistanceBetween(string from, string to) => paths[from].DistanceTo(to);
+    public decimal DistanceBetween(string from, string to) => Paths[from].DistanceTo(to);
 
-    public IReadOnlyList<string> PathBetween(string from, string to) => paths[from].PathTo(to);
+    public IReadOnlyList<string> PathBetween(string from, string to) => Paths[from].PathTo(to);
 
-    // Private members
+    // Private Methods
     private List<Stop> CompleteTasksAtVisits(IReadOnlyList<Stop> route)
     {
         var completed = new List<Stop>(route.Count);
@@ -138,7 +186,7 @@ public sealed class RoutePlanner
         var delivered = new HashSet<int>();
         string? previous = null;
 
-        foreach (var location in route.Select(stop => stop.Location).Prepend(start))
+        foreach (var location in route.Select(stop => stop.Location).Prepend(Start))
         {
             if (location == previous)
             {
@@ -147,7 +195,7 @@ public sealed class RoutePlanner
 
             // Serving available tasks earlier can remove later visits to the same location.
             DeliverAt(location);
-            foreach (var package in pickupsByLocation[location])
+            foreach (var package in PickupsByLocation[location])
             {
                 if (pickedUp.Add(package.Id))
                 {
@@ -162,7 +210,7 @@ public sealed class RoutePlanner
 
         void DeliverAt(string location)
         {
-            foreach (var package in deliveriesByLocation[location])
+            foreach (var package in DeliveriesByLocation[location])
             {
                 if (pickedUp.Contains(package.Id) && delivered.Add(package.Id))
                 {
@@ -224,7 +272,7 @@ public sealed class RoutePlanner
         var gaps = new (decimal Pickup, decimal Delivery, decimal Both)[route.Count + 1];
         for (var i = 0; i < gaps.Length; i++)
         {
-            var from = i == 0 ? start : route[i - 1].Location;
+            var from = i == 0 ? Start : route[i - 1].Location;
             var to = i == route.Count ? null : route[i].Location;
             var pickup = AddedDistance(from, package.Pickup, to);
             var delivery = AddedDistance(from, package.Delivery, to);
@@ -265,9 +313,9 @@ public sealed class RoutePlanner
 
     private List<Stop> NearestNeighbor()
     {
-        var available = packages.Select(package => new Stop(package.Pickup, StopKind.Pickup, package.Id)).ToList();
-        var route = new List<Stop>(packages.Length * 2);
-        var current = start;
+        var available = Packages.Select(package => new Stop(package.Pickup, StopKind.Pickup, package.Id)).ToList();
+        var route = new List<Stop>(Packages.Count * 2);
+        var current = Start;
 
         while (available.Count > 0)
         {
@@ -288,7 +336,7 @@ public sealed class RoutePlanner
             current = next.Location;
             if (next.Kind == StopKind.Pickup)
             {
-                var package = packagesById[next.PackageId];
+                var package = PackagesById[next.PackageId];
                 available[nextIndex] = new Stop(package.Delivery, StopKind.Delivery, package.Id);
             }
             else
