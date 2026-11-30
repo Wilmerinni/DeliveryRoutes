@@ -22,6 +22,11 @@ var tests = new (string Name, Action Run)[]
     ("An empty workload has zero distance", RoutePlannerTests.EmptyWorkload),
     ("Tasks at a shared location are served in one visit", RoutePlannerTests.SharedLocation),
     ("An open route need not return to the start", RoutePlannerTests.OneWayStart),
+    ("Console prints the five mini stops with arguments", ConsoleTests.MiniArguments),
+    ("Console prints the workshop route from D", ConsoleTests.WorkshopArguments),
+    ("Console prompts for inputs and handles end of input", ConsoleTests.InteractiveInput),
+    ("Console rejects invalid arguments and files", ConsoleTests.InvalidInput),
+    ("Console prints decimal meters and same-location tasks", ConsoleTests.DecimalMeters),
 };
 
 var failures = 0;
