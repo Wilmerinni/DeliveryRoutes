@@ -11,6 +11,9 @@ var tests = new (string Name, Action Run)[]
     ("Unordered tasks, spaces and case-insensitive actions", PackageFileTests.UnorderedTasks),
     ("Invalid package rows and line numbers", PackageFileTests.InvalidRows),
     ("Repeated or missing pickup and delivery", PackageFileTests.InvalidPairs),
+    ("Dijkstra minimizes weight and reconstructs the path", ShortestPathsTests.WeightedDetour),
+    ("Dijkstra respects asymmetric streets", ShortestPathsTests.AsymmetricStreets),
+    ("Dijkstra handles the source and unreachable locations", ShortestPathsTests.UnreachableLocations),
 };
 
 var failures = 0;

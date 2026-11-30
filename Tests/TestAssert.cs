@@ -18,6 +18,12 @@ internal static class TestAssert
         }
     }
 
+    public static void SequenceEqual<T>(IEnumerable<T> expected, IEnumerable<T> actual)
+    {
+        True(expected.SequenceEqual(actual),
+            $"Expected [{string.Join(", ", expected)}], got [{string.Join(", ", actual)}].");
+    }
+
     public static void Throws<T>(Action action, params string[] messageParts) where T : Exception
     {
         try
