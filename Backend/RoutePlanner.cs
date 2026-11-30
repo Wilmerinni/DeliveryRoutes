@@ -1,0 +1,144 @@
+namespace Backend;
+
+public sealed class RoutePlanner
+{
+    private readonly string start;
+    private readonly Package[] packages;
+    private readonly Dictionary<int, Package> packagesById;
+    private readonly Dictionary<string, ShortestPaths<string>> paths = new(StringComparer.Ordinal);
+
+    public RoutePlanner(Graph<string> city, IReadOnlyList<Package> packages, string start)
+    {
+        if (!city.Contains(start))
+        {
+            throw new FormatException($"La posición inicial «{start}» no existe en el mapa.");
+        }
+
+        this.start = start;
+        this.packages = packages.OrderBy(package => package.Id).ToArray();
+        packagesById = this.packages.ToDictionary(package => package.Id);
+
+        var taskLocations = this.packages
+            .SelectMany(package => new[] { package.Pickup, package.Delivery })
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var location in taskLocations)
+        {
+            if (!city.Contains(location))
+            {
+                throw new FormatException($"La ubicación «{location}» no existe en el mapa.");
+            }
+        }
+
+        foreach (var source in taskLocations.Prepend(start).Distinct(StringComparer.Ordinal))
+        {
+            var from = ShortestPaths<string>.From(city, source);
+            foreach (var destination in taskLocations)
+            {
+                if (!from.TryGetDistance(destination, out _))
+                {
+                    throw new FormatException($"No se puede llegar de «{source}» a «{destination}» siguiendo las calles.");
+                }
+            }
+            paths.Add(source, from);
+        }
+    }
+
+    public IReadOnlyList<Stop> Plan()
+    {
+        var route = NearestNeighbor();
+        if (!IsValid(route))
+        {
+            throw new InvalidOperationException("La ruta calculada tiene tareas incorrectas o fuera de orden.");
+        }
+
+        return route;
+    }
+
+    public bool IsValid(IReadOnlyList<Stop> route)
+    {
+        if (route.Count != packages.Length * 2)
+        {
+            return false;
+        }
+
+        var pickedUp = new HashSet<int>();
+        var delivered = new HashSet<int>();
+        foreach (var stop in route)
+        {
+            if (!packagesById.TryGetValue(stop.PackageId, out var package))
+            {
+                return false;
+            }
+
+            if (stop.Kind == StopKind.Pickup && stop.Location == package.Pickup && pickedUp.Add(stop.PackageId))
+            {
+                continue;
+            }
+
+            if (stop.Kind == StopKind.Delivery && stop.Location == package.Delivery
+                && pickedUp.Contains(stop.PackageId) && delivered.Add(stop.PackageId))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return delivered.Count == packages.Length;
+    }
+
+    public decimal TotalDistance(IReadOnlyList<Stop> route)
+    {
+        var meters = 0m;
+        var current = start;
+        foreach (var stop in route)
+        {
+            meters += DistanceBetween(current, stop.Location);
+            current = stop.Location;
+        }
+
+        return meters;
+    }
+
+    public decimal DistanceBetween(string from, string to) => paths[from].DistanceTo(to);
+
+    public IReadOnlyList<string> PathBetween(string from, string to) => paths[from].PathTo(to);
+
+    private List<Stop> NearestNeighbor()
+    {
+        var available = packages.Select(package => new Stop(package.Pickup, StopKind.Pickup, package.Id)).ToList();
+        var route = new List<Stop>(packages.Length * 2);
+        var current = start;
+
+        while (available.Count > 0)
+        {
+            var nextIndex = 0;
+            var nearestMeters = DistanceBetween(current, available[0].Location);
+            for (var i = 1; i < available.Count; i++)
+            {
+                var meters = DistanceBetween(current, available[i].Location);
+                if (meters < nearestMeters)
+                {
+                    nextIndex = i;
+                    nearestMeters = meters;
+                }
+            }
+
+            var next = available[nextIndex];
+            route.Add(next);
+            current = next.Location;
+            if (next.Kind == StopKind.Pickup)
+            {
+                var package = packagesById[next.PackageId];
+                available[nextIndex] = new Stop(package.Delivery, StopKind.Delivery, package.Id);
+            }
+            else
+            {
+                available.RemoveAt(nextIndex);
+            }
+        }
+
+        return route;
+    }
+}

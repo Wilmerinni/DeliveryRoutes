@@ -14,6 +14,11 @@ var tests = new (string Name, Action Run)[]
     ("Dijkstra minimizes weight and reconstructs the path", ShortestPathsTests.WeightedDetour),
     ("Dijkstra respects asymmetric streets", ShortestPathsTests.AsymmetricStreets),
     ("Dijkstra handles the source and unreachable locations", ShortestPathsTests.UnreachableLocations),
+    ("Mini route visits legal streets and serves every package", RoutePlannerTests.MiniRoute),
+    ("Workshop route visits legal streets and serves every package", RoutePlannerTests.WorkshopRoute),
+    ("Route checks reject missing, repeated and out-of-order tasks", RoutePlannerTests.InvalidStops),
+    ("Unknown start and unreachable tasks are rejected", RoutePlannerTests.UnreachableTasks),
+    ("An empty workload has zero distance", RoutePlannerTests.EmptyWorkload),
 };
 
 var failures = 0;
