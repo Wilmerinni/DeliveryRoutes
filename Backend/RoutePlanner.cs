@@ -2,6 +2,8 @@ namespace Backend;
 
 public sealed class RoutePlanner
 {
+    private const int RestartCount = 64;
+
     private readonly string start;
     private readonly Package[] packages;
     private readonly Dictionary<int, Package> packagesById;
@@ -44,11 +46,29 @@ public sealed class RoutePlanner
         }
     }
 
-    public IReadOnlyList<Stop> Plan()
+    public IReadOnlyList<Stop> Plan(int seed = 42)
     {
-        var nearest = ImproveByRelocation(NearestNeighbor(), packages);
-        var inserted = ImproveByRelocation(BuildByInsertion(packages), packages);
-        var best = TotalDistance(inserted) < TotalDistance(nearest) ? inserted : nearest;
+        var best = ImproveByRelocation(NearestNeighbor(), packages);
+        var bestMeters = TotalDistance(best);
+        var order = (Package[])packages.Clone();
+        var random = new Random(seed);
+        var restarts = packages.Length < 2 ? 0 : RestartCount;
+        for (var attempt = 0; attempt <= restarts; attempt++)
+        {
+            if (attempt > 0)
+            {
+                random.Shuffle(order);
+            }
+
+            var candidate = ImproveByRelocation(BuildByInsertion(order), order);
+            var meters = TotalDistance(candidate);
+            if (meters < bestMeters)
+            {
+                best = candidate;
+                bestMeters = meters;
+            }
+        }
+
         EnsureValid(best);
         return best;
     }

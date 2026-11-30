@@ -14,8 +14,18 @@ internal static class RoutePlannerTests
     public static void WorkshopRoute()
     {
         var meters = VerifyRoute("city.txt", "packages.txt", "D");
-        TestAssert.True(meters < 36070m, "Relocation must improve the measured insertion route.");
+        TestAssert.True(meters <= 32000m, "The route must meet the workshop's top distance tier.");
         Console.WriteLine($"     Workshop distance {meters} m.");
+    }
+
+    public static void RepeatedSeed()
+    {
+        var graph = CityFile.Load(TestData.PathFor("city.txt")).Graph;
+        var packages = PackageFile.Load(TestData.PathFor("packages.txt"), graph);
+        var planner = new RoutePlanner(graph, packages, "D");
+        var first = planner.Plan(seed: 42);
+        var second = planner.Plan(seed: 42);
+        TestAssert.SequenceEqual(first, second);
     }
 
     public static void InvalidStops()

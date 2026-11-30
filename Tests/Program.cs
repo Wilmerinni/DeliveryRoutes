@@ -16,6 +16,7 @@ var tests = new (string Name, Action Run)[]
     ("Dijkstra handles the source and unreachable locations", ShortestPathsTests.UnreachableLocations),
     ("Mini route visits legal streets and serves every package", RoutePlannerTests.MiniRoute),
     ("Workshop route visits legal streets and serves every package", RoutePlannerTests.WorkshopRoute),
+    ("Repeated seeds give the same route", RoutePlannerTests.RepeatedSeed),
     ("Route checks reject missing, repeated and out-of-order tasks", RoutePlannerTests.InvalidStops),
     ("Unknown start and unreachable tasks are rejected", RoutePlannerTests.UnreachableTasks),
     ("An empty workload has zero distance", RoutePlannerTests.EmptyWorkload),
