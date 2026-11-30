@@ -1,1 +1,28 @@
-Console.WriteLine("Test suite pending.");
+using Tests;
+
+var tests = new (string Name, Action Run)[]
+{
+    ("Workshop city counts and street directions", CityFileTests.WorkshopCity),
+    ("Mini city counts and street directions", CityFileTests.MiniCity),
+    ("City comments, spacing and decimal distances", CityFileTests.AcceptedFields),
+    ("Invalid city rows and line numbers", CityFileTests.InvalidRows),
+    ("Empty city file", CityFileTests.EmptyCity),
+};
+
+var failures = 0;
+foreach (var (name, run) in tests)
+{
+    try
+    {
+        run();
+        Console.WriteLine($"PASS {name}");
+    }
+    catch (Exception error)
+    {
+        failures++;
+        Console.Error.WriteLine($"FAIL {name}. {error.Message}");
+    }
+}
+
+Console.WriteLine($"{tests.Length - failures}/{tests.Length} passed.");
+return failures == 0 ? 0 : 1;
