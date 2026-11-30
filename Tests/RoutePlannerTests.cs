@@ -7,12 +7,14 @@ internal static class RoutePlannerTests
     public static void MiniRoute()
     {
         var meters = VerifyRoute("city_mini.txt", "packages_mini.txt", "A");
+        TestAssert.Equal(2440m, meters);
         Console.WriteLine($"     Mini distance {meters} m.");
     }
 
     public static void WorkshopRoute()
     {
         var meters = VerifyRoute("city.txt", "packages.txt", "D");
+        TestAssert.True(meters < 40520m, "Insertion must improve the measured nearest-neighbor route.");
         Console.WriteLine($"     Workshop distance {meters} m.");
     }
 

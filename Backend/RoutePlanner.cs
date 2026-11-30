@@ -47,12 +47,73 @@ public sealed class RoutePlanner
     public IReadOnlyList<Stop> Plan()
     {
         var route = NearestNeighbor();
+        var inserted = BuildByInsertion(packages);
+        if (TotalDistance(inserted) < TotalDistance(route))
+        {
+            route = inserted;
+        }
+
         if (!IsValid(route))
         {
             throw new InvalidOperationException("La ruta calculada tiene tareas incorrectas o fuera de orden.");
         }
 
         return route;
+    }
+
+    private List<Stop> BuildByInsertion(IReadOnlyList<Package> order)
+    {
+        var route = new List<Stop>(order.Count * 2);
+        foreach (var package in order)
+        {
+            InsertPackage(route, package);
+        }
+
+        return route;
+    }
+
+    private void InsertPackage(List<Stop> route, Package package)
+    {
+        var gaps = new (decimal Pickup, decimal Delivery, decimal Both)[route.Count + 1];
+        for (var i = 0; i < gaps.Length; i++)
+        {
+            var from = i == 0 ? start : route[i - 1].Location;
+            var to = i == route.Count ? null : route[i].Location;
+            var pickup = AddedDistance(from, package.Pickup, to);
+            var delivery = AddedDistance(from, package.Delivery, to);
+            var both = pickup + AddedDistance(package.Pickup, package.Delivery, to);
+            gaps[i] = (pickup, delivery, both);
+        }
+
+        var best = (Meters: decimal.MaxValue, Pickup: 0, Delivery: 0);
+        for (var pickup = 0; pickup < gaps.Length; pickup++)
+        {
+            for (var delivery = pickup; delivery < gaps.Length; delivery++)
+            {
+                // Separate gaps replace different legs, so their added distances can be summed.
+                var meters = pickup == delivery
+                    ? gaps[pickup].Both
+                    : gaps[pickup].Pickup + gaps[delivery].Delivery;
+                if (meters < best.Meters)
+                {
+                    best = (meters, pickup, delivery);
+                }
+            }
+        }
+
+        route.Insert(best.Pickup, new Stop(package.Pickup, StopKind.Pickup, package.Id));
+        route.Insert(best.Delivery + 1, new Stop(package.Delivery, StopKind.Delivery, package.Id));
+    }
+
+    private decimal AddedDistance(string from, string inserted, string? to)
+    {
+        var added = DistanceBetween(from, inserted);
+        if (to is not null)
+        {
+            added += DistanceBetween(inserted, to) - DistanceBetween(from, to);
+        }
+
+        return added;
     }
 
     public bool IsValid(IReadOnlyList<Stop> route)
